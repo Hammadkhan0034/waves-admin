@@ -44,7 +44,7 @@ export default function Bookings() {
   const refundMutation = useMutation({
     mutationFn: ({ id }: { id: string }) =>
       adminBookingsApi.refund(id, {
-        amount: refundAmount ? Math.round(parseFloat(refundAmount) * 100) : undefined,
+        amount: refundAmount ? Number(parseFloat(refundAmount).toFixed(2)) : undefined,
         reason: refundReason || undefined,
       }),
     onSuccess: () => {
