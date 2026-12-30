@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Save, Globe, Server, Shield, MapPin, Loader2 } from 'lucide-react'
+import { Save, Globe, Server, Shield, MapPin, Loader2, Car } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Header } from '../../components/layout/Header'
 import { Card, CardHeader, CardBody } from '../../components/ui/Card'
@@ -19,6 +19,7 @@ interface SettingField {
   options?: string[]
   min?: number
   max?: number
+  step?: number
 }
 
 interface Section {
@@ -30,6 +31,52 @@ interface Section {
 // ─── Section definitions ──────────────────────────────────────────────────────
 
 const sections: Section[] = [
+  {
+    title: 'Taxi Vessel',
+    icon: Car,
+    fields: [
+      {
+        key: 'taxi_price_per_km',
+        label: 'Taxi Price Per Km',
+        type: 'number',
+        description: 'Charge per kilometre used to calculate taxi ride quotes',
+        min: 0,
+        step: 0.01,
+      },
+      {
+        key: 'taxi_price_per_person',
+        label: 'Taxi Price Per Person',
+        type: 'number',
+        description: 'Charge per passenger used to calculate taxi ride quotes',
+        min: 0,
+        step: 0.01,
+      },
+      {
+        key: 'taxi_service_multiplier_standard',
+        label: 'Service Price Standard',
+        type: 'number',
+        description: 'Fare multiplier for standard taxi rides',
+        min: 0.01,
+        step: 0.01,
+      },
+      {
+        key: 'taxi_service_multiplier_premium',
+        label: 'Service Price Premium',
+        type: 'number',
+        description: 'Fare multiplier for premium taxi rides',
+        min: 0.01,
+        step: 0.01,
+      },
+      {
+        key: 'taxi_service_multiplier_luxury',
+        label: 'Service Price Luxury',
+        type: 'number',
+        description: 'Fare multiplier for luxury taxi rides',
+        min: 0.01,
+        step: 0.01,
+      },
+    ],
+  },
   {
     title: 'Platform',
     icon: Globe,
@@ -79,6 +126,11 @@ const sections: Section[] = [
 // ─── Defaults (used before DB values load) ────────────────────────────────────
 
 const DEFAULTS: Record<string, string> = {
+  taxi_price_per_km: '0',
+  taxi_price_per_person: '0',
+  taxi_service_multiplier_standard: '1.0',
+  taxi_service_multiplier_premium: '1.5',
+  taxi_service_multiplier_luxury: '2.0',
   platform_name: 'Waves Miami',
   platform_currency: 'USD',
   platform_fee_pct: '10',
@@ -128,6 +180,31 @@ export default function Settings() {
   })
 
   const handleSaveSection = (section: Section) => {
+    if (section.title === 'Taxi Vessel') {
+      const pricePerKm = Number(values.taxi_price_per_km)
+      const pricePerPerson = Number(values.taxi_price_per_person)
+      const standard = Number(values.taxi_service_multiplier_standard)
+      const premium = Number(values.taxi_service_multiplier_premium)
+      const luxury = Number(values.taxi_service_multiplier_luxury)
+
+      if (![pricePerKm, pricePerPerson, standard, premium, luxury].every(Number.isFinite)) {
+        toast.error('Taxi vessel settings must be valid numbers')
+        return
+      }
+      if (pricePerKm < 0 || pricePerPerson < 0) {
+        toast.error('Taxi prices cannot be negative')
+        return
+      }
+      if (pricePerKm <= 0 && pricePerPerson <= 0) {
+        toast.error('Set a taxi price per km or price per person greater than 0')
+        return
+      }
+      if (standard <= 0 || premium <= 0 || luxury <= 0) {
+        toast.error('Service price multipliers must be greater than 0')
+        return
+      }
+    }
+
     setSavingSection(section.title)
     const entries = section.fields.map((f) => ({ key: f.key, value: values[f.key] ?? '' }))
     saveMutation.mutate(entries)
@@ -197,6 +274,7 @@ export default function Settings() {
                               type={f.type}
                               min={f.min}
                               max={f.max}
+                              step={f.step}
                               value={values[f.key] ?? ''}
                               onChange={(e) => set(f.key, e.target.value)}
                               className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 w-48 focus:outline-none focus:ring-2 focus:ring-brand-500"

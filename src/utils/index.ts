@@ -33,18 +33,26 @@ export function timeAgo(dateStr?: string): string {
   }
 }
 
-export function formatCurrency(amount?: number, currency = 'USD'): string {
-  if (amount == null) return '—'
+function toDollarAmount(amount?: number | string | null): number | null {
+  if (amount == null || amount === '') return null
+  const value = Number(amount)
+  return Number.isFinite(value) ? value : null
+}
+
+export function formatCurrency(amount?: number | string | null, currency = 'USD'): string {
+  const value = toDollarAmount(amount)
+  if (value == null) return '—'
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
     minimumFractionDigits: 2,
-  }).format(amount / 100)
+  }).format(value)
 }
 
-export function formatAmount(amount?: number): string {
-  if (amount == null) return '—'
-  return `$${(amount / 100).toFixed(2)}`
+export function formatAmount(amount?: number | string | null): string {
+  const value = toDollarAmount(amount)
+  if (value == null) return '—'
+  return `$${value.toFixed(2)}`
 }
 
 export function truncate(str: string, maxLen = 40): string {
